@@ -31,5 +31,9 @@ class Settings:
     # token keep working. Set to "false" in .env once every page sends the token.
     ALLOW_PLACEHOLDER_AUTH: bool = os.getenv("ALLOW_PLACEHOLDER_AUTH", "true").lower() == "true"
 
+    # External Faculty Evaluation system (Self & Peer-to-Peer forms).
+    EVAL_API_URL: str = os.getenv("EVAL_API_URL", "https://faculty-evaluation-jau8.onrender.com/api").rstrip("/")
+    EVAL_FRONTEND_URL: str = os.getenv("EVAL_FRONTEND_URL", "https://faculty-evaluation-iiti.vercel.app").rstrip("/")
+
 
 settings = Settings()

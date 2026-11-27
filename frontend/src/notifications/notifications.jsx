@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { useNavigate } from "react-router-dom";
 import { GoDotFill } from "react-icons/go";
 
 import { IoIosCloseCircleOutline } from "react-icons/io";
@@ -8,6 +9,7 @@ import { authHeaders } from "../auth/auth";
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 function Notifications({ onClose }) {
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -18,16 +20,35 @@ function Notifications({ onClose }) {
         setIsLoading(true);
         setLoadError(null);
 
-        const response = await fetch(`${API_BASE}/notifications`, {
-          headers: { ...authHeaders() },
-        });
+        const [notifRes, evalRes] = await Promise.allSettled([
+          fetch(`${API_BASE}/notifications`, { headers: { ...authHeaders() } }),
+          fetch(`${API_BASE}/evaluation/notification`, { headers: { ...authHeaders() } }),
+        ]);
 
-        if (!response.ok) {
-          throw new Error(`Failed to load notifications (status ${response.status})`);
+        if (notifRes.status !== "fulfilled") {
+          throw notifRes.reason || new Error("Failed to load notifications");
+        }
+        if (!notifRes.value.ok) {
+          throw new Error(`Failed to load notifications (status ${notifRes.value.status})`);
         }
 
-        const data = await response.json();
-        setNotifications(data);
+        const data = await notifRes.value.json();
+        const combined = Array.isArray(data) ? [...data] : [];
+
+        if (evalRes.status === "fulfilled" && evalRes.value.ok) {
+          const evalData = await evalRes.value.json();
+          if (evalData?.should_notify && evalData?.message) {
+            combined.unshift({
+              id: "eval-reminder",
+              message: evalData.message,
+              time: "Evaluation Reminder",
+              unread: true,
+              isEvaluationReminder: true,
+            });
+          }
+        }
+
+        setNotifications(combined);
       } catch (err) {
         setLoadError(err.message);
       } finally {
@@ -39,6 +60,12 @@ function Notifications({ onClose }) {
   }, []);
 
   const handleNotificationClick = async (notification) => {
+    if (notification.isEvaluationReminder) {
+      navigate("/teacher/evaluation");
+      onClose?.();
+      return;
+    }
+
     if (!notification.unread) return; // already read, nothing to do
 
     // Optimistically mark as read in the UI

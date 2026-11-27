@@ -25,13 +25,23 @@ function nav() {
 
   const checkUnread = useCallback(async () => {
     try {
-      const response = await fetch(`${API_BASE}/notifications`, {
-        headers: { ...authHeaders() },
-      });
-      if (!response.ok) return;
-      const data = await response.json();
-      setHasUnread(data.some((n) => n.unread));
-    } catch (err) {
+      const [notifRes, evalRes] = await Promise.allSettled([
+        fetch(`${API_BASE}/notifications`, { headers: { ...authHeaders() } }),
+        fetch(`${API_BASE}/evaluation/notification`, { headers: { ...authHeaders() } }),
+      ]);
+
+      let unread = false;
+      if (notifRes.status === "fulfilled" && notifRes.value.ok) {
+        const data = await notifRes.value.json();
+        unread = Array.isArray(data) && data.some((n) => n.unread);
+      }
+      if (!unread && evalRes.status === "fulfilled" && evalRes.value.ok) {
+        const evalData = await evalRes.value.json();
+        unread = Boolean(evalData?.should_notify);
+      }
+
+      setHasUnread(unread);
+    } catch {
       // Silently ignore — the bell just won't show a dot if this fails
     }
   }, []);

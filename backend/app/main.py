@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routes import sections, admin, notifications, me, deadlines, termgrades, termgrades_csv, grade_components, view_grades, auth
+from app.routes import sections, admin, notifications, me, deadlines, termgrades, termgrades_csv, grade_components, view_grades, auth, evaluation
 
 import traceback
 from fastapi import Request
@@ -35,6 +35,7 @@ app.include_router(termgrades.router)
 app.include_router(termgrades_csv.router)
 app.include_router(grade_components.router)
 app.include_router(view_grades.router)
+app.include_router(evaluation.router)
 
 @app.get("/health")
 def health_check():
